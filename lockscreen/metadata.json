@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "Plasma/Shell",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "lucid-planck"
+            }
+        ],
+        "Description": "National Investigation Agency (NIA) Tactical Lockscreen for Plasma 6",
+        "Id": "org.kde.military.lockscreen",
+        "License": "MIT",
+        "Name": "Military Lockscreen Theme",
+        "Version": "1.0"
+    },
+    "X-Plasma-APIVersion": "2"
+}

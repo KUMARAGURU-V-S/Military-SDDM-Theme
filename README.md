@@ -64,3 +64,22 @@ sddm-greeter-qt6 --test-mode --theme /mnt/linux_d_drive/Github/Military-SDDM-The
 cd /mnt/linux_d_drive/Github/Military-SDDM-Theme
 qml6 Main.qml
 ```
+
+---
+
+## 🔒 Plasma 6 Sleep / Wakeup Lockscreen (`lockscreen/`)
+
+An isolated KDE Plasma 6 `kscreenlocker` adaptation is stored in [`lockscreen/`](lockscreen/) so it never conflicts with the root SDDM login theme:
+
+- **Install per-user (no `sudo` required, preserves system Plasma desktop shell files):**
+  ```bash
+  ./lockscreen/install_lockscreen.sh --install
+  ```
+- **Safe test preview (`kscreenlocker_greet --testing`):**
+  ```bash
+  ./lockscreen/install_lockscreen.sh --test
+  ```
+- **Revert to default Plasma lockscreen anytime:**
+  ```bash
+  ./lockscreen/install_lockscreen.sh --uninstall
+  ```
