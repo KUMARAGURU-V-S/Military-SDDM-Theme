@@ -10,3 +10,6 @@ Screenshot=assets/NIA-logo.png
 MainScript=Main.qml
 ConfigFile=theme.conf
 TranslationsDirectory=translations
+Theme-Id=Military-SDDM-Theme
+Theme-API=2.0
+QtVersion=6

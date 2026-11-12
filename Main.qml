@@ -339,11 +339,18 @@ Rectangle {
                         color: root.mutedTextColor
                     }
 
+                    ListModel {
+                        id: fallbackSessionModel
+                        ListElement { name: "Plasma (Wayland)" }
+                        ListElement { name: "Plasma (X11)" }
+                        ListElement { name: "Custom Session" }
+                    }
+
                     ComboBox {
                         id: sessionSelector
                         Layout.fillWidth: true
                         height: 34
-                        model: (typeof sessionModel !== "undefined") ? sessionModel : ["Plasma (Wayland)", "Plasma (X11)", "Custom Session"]
+                        model: (typeof sessionModel !== "undefined" && sessionModel) ? sessionModel : fallbackSessionModel
                         currentIndex: (typeof sessionModel !== "undefined" && sessionModel) ? sessionModel.lastIndex : 0
                         textRole: "name"
                         font.family: root.fontFamily
@@ -352,7 +359,7 @@ Rectangle {
                         background: Rectangle {
                             radius: 2
                             color: root.inputBgColor
-                            border.color: root.inputBorderColor
+                            border.color: sessionSelector.activeFocus ? root.hudGreen : root.inputBorderColor
                             border.width: 1
                         }
 
@@ -361,8 +368,53 @@ Rectangle {
                             color: root.textColor
                             font: sessionSelector.font
                             leftPadding: 8
+                            rightPadding: 24
                             verticalAlignment: Text.AlignVCenter
                             elide: Text.ElideRight
+                        }
+
+                        indicator: Text {
+                            x: sessionSelector.width - width - 10
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "▾"
+                            color: root.mutedTextColor
+                            font.family: root.fontFamily
+                            font.pixelSize: 12
+                        }
+
+                        delegate: ItemDelegate {
+                            width: sessionSelector.width
+                            height: 32
+                            highlighted: sessionSelector.highlightedIndex === index
+                            contentItem: Text {
+                                text: model.name
+                                color: highlighted ? root.hudGreen : root.textColor
+                                font: sessionSelector.font
+                                verticalAlignment: Text.AlignVCenter
+                                elide: Text.ElideRight
+                            }
+                            background: Rectangle {
+                                color: highlighted ? root.militaryOlive : root.inputBgColor
+                            }
+                        }
+
+                        popup: Popup {
+                            y: sessionSelector.height + 2
+                            width: sessionSelector.width
+                            implicitHeight: contentItem.implicitHeight + 2
+                            padding: 1
+                            contentItem: ListView {
+                                clip: true
+                                implicitHeight: contentHeight
+                                model: sessionSelector.popup.visible ? sessionSelector.delegateModel : null
+                                currentIndex: sessionSelector.highlightedIndex
+                            }
+                            background: Rectangle {
+                                color: root.inputBgColor
+                                border.color: root.militaryBorder
+                                border.width: 1
+                                radius: 2
+                            }
                         }
                     }
                 }

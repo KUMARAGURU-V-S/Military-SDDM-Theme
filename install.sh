@@ -13,8 +13,9 @@ set -euo pipefail
 
 THEME_NAME="Military-SDDM-Theme"
 THEME_DIR="/usr/share/sddm/themes/${THEME_NAME}"
+CACHE_DIR="/var/cache/sddm-worldmap-tiles"
 SDDM_CONF_DIR="/etc/sddm.conf.d"
-SDDM_CONF="${SDDM_CONF_DIR}/military-theme.conf"
+SDDM_CONF="${SDDM_CONF_DIR}/zz-military-theme.conf"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 RED='\033[0;31m'
@@ -59,8 +60,11 @@ do_install() {
         cp -r "${SCRIPT_DIR}/tiles" "${THEME_DIR}/"
     fi
 
+    chmod -R a+rX "${THEME_DIR}"
+
     info "Activating theme in SDDM configuration..."
     mkdir -p "${SDDM_CONF_DIR}"
+    rm -f "${SDDM_CONF_DIR}/worldmap-theme.conf" "${SDDM_CONF_DIR}/military-theme.conf"
     cat << CONF > "${SDDM_CONF}"
 [Theme]
 Current=${THEME_NAME}
@@ -70,6 +74,15 @@ CONF
     if [[ "$cache_tiles" == true ]] && [[ -f "${SCRIPT_DIR}/cache_tiles.py" ]]; then
         info "Pre-caching India tactical map tiles for offline boot..."
         python3 "${SCRIPT_DIR}/cache_tiles.py" --zoom-max 6 || warn "Tile caching encountered minor network warnings."
+    fi
+
+    if [[ -d "${CACHE_DIR}" ]]; then
+        if id sddm &>/dev/null; then
+            chown -R sddm:sddm "${CACHE_DIR}"
+        else
+            chmod -R a+rwX "${CACHE_DIR}"
+        fi
+        success "Set tile cache permissions for SDDM greeter"
     fi
 
     echo
@@ -83,7 +96,7 @@ do_uninstall() {
     echo -e "  ${BOLD}Uninstalling Military SDDM Theme...${NC}"
     echo
     rm -rf "${THEME_DIR}"
-    rm -f "${SDDM_CONF}"
+    rm -f "${SDDM_CONF}" "${SDDM_CONF_DIR}/military-theme.conf"
     success "Military SDDM Theme removed successfully."
 }
 
