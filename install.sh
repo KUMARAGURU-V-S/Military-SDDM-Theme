@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 #
-# Military SDDM Theme (NIA Tactical Login) — Installer
-# ══════════════════════════════════════════════════════
+# Tactical Military SDDM Theme — Installer
+# ════════════════════════════════════════
 #
 # Usage:
-#   sudo ./install.sh              # Install theme + pre-cache India tiles
+#   sudo ./install.sh              # Install theme + pre-cache tactical map tiles
 #   sudo ./install.sh --no-cache   # Install theme only
 #   sudo ./install.sh --uninstall  # Remove theme and restore defaults
 #
@@ -44,8 +44,13 @@ do_install() {
     fi
 
     echo
-    echo -e "  ${BOLD}🇮🇳 Installing Military SDDM Theme...${NC}"
+    echo -e "  ${BOLD}Installing Tactical Military SDDM Theme...${NC}"
     echo
+
+    if [[ -f "${SCRIPT_DIR}/apply_env.py" ]] && { [[ -f "${SCRIPT_DIR}/.env" ]] || [[ -f "${SCRIPT_DIR}/.env.example" ]]; }; then
+        info "Compiling tactical environment configuration..."
+        python3 "${SCRIPT_DIR}/apply_env.py" || warn "Environment compilation encountered warnings."
+    fi
 
     info "Creating theme directory at ${THEME_DIR}..."
     mkdir -p "${THEME_DIR}"
@@ -55,6 +60,10 @@ do_install() {
     cp -r "${SCRIPT_DIR}/metadata.desktop" "${THEME_DIR}/"
     cp -r "${SCRIPT_DIR}/theme.conf" "${THEME_DIR}/"
     cp -r "${SCRIPT_DIR}/assets" "${THEME_DIR}/"
+
+    if [[ -f "${SCRIPT_DIR}/CustomEnv.qml" ]]; then
+        cp "${SCRIPT_DIR}/CustomEnv.qml" "${THEME_DIR}/CustomEnv.qml"
+    fi
 
     if [[ -d "${SCRIPT_DIR}/tiles" ]]; then
         cp -r "${SCRIPT_DIR}/tiles" "${THEME_DIR}/"
@@ -72,7 +81,7 @@ CONF
     success "Configured ${SDDM_CONF}"
 
     if [[ "$cache_tiles" == true ]] && [[ -f "${SCRIPT_DIR}/cache_tiles.py" ]]; then
-        info "Pre-caching India tactical map tiles for offline boot..."
+        info "Pre-caching tactical map tiles for offline boot..."
         python3 "${SCRIPT_DIR}/cache_tiles.py" --zoom-max 6 || warn "Tile caching encountered minor network warnings."
     fi
 

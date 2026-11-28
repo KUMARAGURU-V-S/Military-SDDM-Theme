@@ -64,6 +64,78 @@ Item {
     readonly property string loginButtonText:       "[ AUTHENTICATE ]"
     readonly property string loginButtonLoadingText:"AUTHENTICATING..."
 
+    // ── Universal Tactical Defaults (Clean / Public Repository Safe) ──
+    property string countryName: "Global Strategic Defense Command"
+    property string agencyHeader: "GLOBAL // SEC-OPS"
+    property string agencyName: "STRATEGIC OPERATIONS COMMAND"
+    property string commandStationTitle: "[ COMMANDER-IN-CHIEF // GROUND STATION ]"
+    property string authorityTitle: "HIGH COMMAND AUTH VERIFIED"
+    property string authorityCode: "Dual-Key Command Code #984-ALPHA Matched & Authorized"
+    property string defconLevel: "DEFCON 1"
+
+    property real targetLat: 20.000000
+    property real targetLon: 0.000000
+    property string targetName: "OBJECTIVE SECTOR ALPHA"
+    property string targetDms: "20°00'00.0\" N, 00°00'00.0\" E"
+    property string targetPlusCode: "6FG82222+22"
+
+    property string satelliteName: "ORBITAL-SURV-1"
+    property string satelliteDesc: "Orbital Reconnaissance Sat Active (Alt: 35,786 km)"
+    property string satelliteOrbit: "35,786 KM"
+    property real satDeployLat: 25.0000
+    property real satDeployLon: 10.0000
+
+    property string strikeAssetName: "Strategic Strike Submarine (Sector Patrol)"
+    property string strikeAssetDetail: "Armed & Ready"
+    property string strikeAssetShort: "SSBN-TACTICAL // CODE: VANGUARD"
+    property real subLat: 10.0000
+    property real subLon: 5.0000
+    property string missileName: "SLBM-TACTICAL"
+
+    property string assetAirName: "AIR FORCE: TACTICAL INTERCEPTOR SQDN [ARMED]"
+    property string assetNavyName: "NAVY: 1ST CARRIER STRIKE GROUP [PATROL]"
+
+    function loadCustomEnv() {
+        var comp = Qt.createComponent("CustomEnv.qml")
+        if (comp.status === Component.Ready) {
+            var obj = comp.createObject(root)
+            if (obj) {
+                if (obj.countryName) root.countryName = obj.countryName
+                if (obj.agencyHeader) root.agencyHeader = obj.agencyHeader
+                if (obj.agencyName) root.agencyName = obj.agencyName
+                if (obj.commandStationTitle) root.commandStationTitle = obj.commandStationTitle
+                if (obj.authorityTitle) root.authorityTitle = obj.authorityTitle
+                if (obj.authorityCode) root.authorityCode = obj.authorityCode
+                if (obj.defconLevel) root.defconLevel = obj.defconLevel
+
+                if (obj.targetLat !== undefined && obj.targetLat !== 0) root.targetLat = obj.targetLat
+                if (obj.targetLon !== undefined && obj.targetLon !== 0) root.targetLon = obj.targetLon
+                if (obj.targetName) root.targetName = obj.targetName
+                if (obj.targetDms) root.targetDms = obj.targetDms
+                if (obj.targetPlusCode) root.targetPlusCode = obj.targetPlusCode
+
+                if (obj.satelliteName) root.satelliteName = obj.satelliteName
+                if (obj.satelliteDesc) root.satelliteDesc = obj.satelliteDesc
+                if (obj.satelliteOrbit) root.satelliteOrbit = obj.satelliteOrbit
+                if (obj.satDeployLat !== undefined) root.satDeployLat = obj.satDeployLat
+                if (obj.satDeployLon !== undefined) root.satDeployLon = obj.satDeployLon
+
+                if (obj.strikeAssetName) root.strikeAssetName = obj.strikeAssetName
+                if (obj.strikeAssetDetail) root.strikeAssetDetail = obj.strikeAssetDetail
+                if (obj.strikeAssetShort) root.strikeAssetShort = obj.strikeAssetShort
+                if (obj.subLat !== undefined) root.subLat = obj.subLat
+                if (obj.subLon !== undefined) root.subLon = obj.subLon
+                if (obj.missileName) root.missileName = obj.missileName
+
+                if (obj.assetAirName) root.assetAirName = obj.assetAirName
+                if (obj.assetNavyName) root.assetNavyName = obj.assetNavyName
+                console.log("[TACTICAL LOCKSCREEN] Custom deployment environment loaded from CustomEnv.qml.")
+            }
+        } else {
+            console.log("[TACTICAL LOCKSCREEN] Running with universal tactical defaults (CustomEnv.qml not loaded).")
+        }
+    }
+
     // ── Global State flags ──
     property bool funMode: false
     property string errorMessage: ""
@@ -164,7 +236,7 @@ Item {
         Behavior on opacity { NumberAnimation { duration: 300 } }
 
         // Tactical Corner Crosshair Reticles
-        Text { anchors.left: parent.left; anchors.top: parent.top; anchors.margins: 18; text: "┌──[ NIA // SLEEP-LOCK ]"; color: root.mutedTextColor; font.family: root.fontFamily; font.pixelSize: 11; font.letterSpacing: 1 }
+        Text { anchors.left: parent.left; anchors.top: parent.top; anchors.margins: 18; text: "┌──[ " + root.agencyHeader + " ]"; color: root.mutedTextColor; font.family: root.fontFamily; font.pixelSize: 11; font.letterSpacing: 1 }
         Text { anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 18; text: "[ SESSION LOCKED // ACTIVE ]──┐"; color: root.mutedTextColor; font.family: root.fontFamily; font.pixelSize: 11; font.letterSpacing: 1 }
         Text { anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 18; text: "└──[ CLASSIFICATION: TOP SECRET ]"; color: root.mutedTextColor; font.family: root.fontFamily; font.pixelSize: 11; font.letterSpacing: 1 }
 
@@ -219,7 +291,7 @@ Item {
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: "NATIONAL INVESTIGATION AGENCY"
+                    text: root.agencyName
                     color: root.textColor
                     font.family: root.fontFamily
                     font.pixelSize: 13
@@ -602,16 +674,16 @@ Item {
 
             property real satLat: 58.0
             property real satLon: 35.0
-            property real targetLat: 12.9715628   // Target Coordinates (12°58'17.6" N, 80°02'35.1" E)
-            property real targetLon: 80.043079
-            property real subLat: 14.5000
-            property real subLon: 86.2000
+            property real targetLat: root.targetLat
+            property real targetLon: root.targetLon
+            property real subLat: root.subLat
+            property real subLon: root.subLon
             property real carrierLat: 16.0000
             property real carrierLon: 70.5000
             property real tejasLat: 26.2000
             property real tejasLon: 72.8000
-            property real missileLat: 14.5000
-            property real missileLon: 86.2000
+            property real missileLat: root.subLat
+            property real missileLon: root.subLon
             property real missileProgress: 0.0
             onMissileProgressChanged: {
                 var t = missileProgress
@@ -620,8 +692,8 @@ Item {
                 missileLat = (1 - t) * lat0 + t * lat1 + 2.8 * Math.sin(Math.PI * t)
                 missileLon = (1 - t) * lon0 + t * lon1
             }
-            property real cursorLat: 12.9715628
-            property real cursorLon: 80.043079
+            property real cursorLat: root.targetLat
+            property real cursorLon: root.targetLon
 
             property bool laserActive: false
             property bool targetLocked: false
@@ -809,7 +881,7 @@ Item {
                         anchors.top: parent.bottom
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.topMargin: 4
-                        text: worldMap.targetDestroyed ? "💥 TARGET DESTROYED // 100% NEUTRALIZED" : "TGT // 12°58'18\" N, 80°02'35\" E (12.9716° N, 80.0431° E)"
+                        text: worldMap.targetDestroyed ? "💥 TARGET DESTROYED // 100% NEUTRALIZED" : ("TGT // " + root.targetDms)
                         color: worldMap.targetDestroyed ? "#00ff88" : "#ff3b30"
                         font.family: root.fontFamily
                         font.pixelSize: 10
@@ -850,12 +922,12 @@ Item {
                     Rectangle { width: 22; height: 12; radius: 1; color: "#1c2b36"; border.color: "#4ef289"; border.width: 1; anchors.verticalCenter: parent.verticalCenter; anchors.left: satBody.right; anchors.leftMargin: 3 }
                     Text {
                         anchors.bottom: parent.top; anchors.horizontalCenter: parent.horizontalCenter; anchors.bottomMargin: 2
-                        text: "GSAT-7A // MIL-ORBIT"; color: "#4ef289"; font.family: root.fontFamily; font.pixelSize: 9; font.weight: Font.Bold; style: Text.Outline; styleColor: "#000000"
+                        text: root.satelliteName + " // MIL-ORBIT"; color: "#4ef289"; font.family: root.fontFamily; font.pixelSize: 9; font.weight: Font.Bold; style: Text.Outline; styleColor: "#000000"
                     }
                 }
             }
 
-            // ── Case 3 Assets: 1. INS Arihant ──
+            // ── Case 3 Assets: 1. Submarine ──
             MapQuickItem {
                 id: subItem
                 coordinate: QtPositioning.coordinate(worldMap.subLat, worldMap.subLon)
@@ -891,13 +963,13 @@ Item {
 
                     Text {
                         anchors.top: subHull.bottom; anchors.horizontalCenter: parent.horizontalCenter; anchors.topMargin: 4
-                        text: "INS ARIHANT (SSBN-80)\n[ BAY OF BENGAL // STRIKE ASSET ]"
+                        text: root.strikeAssetShort + "\n[ PRIMARY STRIKE ASSET ]"
                         color: "#00ff88"; font.family: root.fontFamily; font.pixelSize: 9; font.weight: Font.Bold; horizontalAlignment: Text.AlignHCenter; style: Text.Outline; styleColor: "#000000"
                     }
                 }
             }
 
-            // ── Case 3 Assets: 2. INS Vikrant ──
+            // ── Case 3 Assets: 2. Warship / Carrier Strike Group ──
             MapQuickItem {
                 id: carrierItem
                 coordinate: QtPositioning.coordinate(worldMap.carrierLat, worldMap.carrierLon)
@@ -919,13 +991,13 @@ Item {
 
                     Text {
                         anchors.top: carrierHull.bottom; anchors.horizontalCenter: parent.horizontalCenter; anchors.topMargin: 3
-                        text: "INS VIKRANT (R11)\n[ ARABIAN SEA CSG ]"
+                        text: root.assetNavyName
                         color: "#4e9af2"; font.family: root.fontFamily; font.pixelSize: 8; font.weight: Font.Bold; horizontalAlignment: Text.AlignHCenter; style: Text.Outline; styleColor: "#000000"
                     }
                 }
             }
 
-            // ── Case 3 Assets: 3. IAF Tejas ──
+            // ── Case 3 Assets: 3. Tactical Interceptor Squadron ──
             MapQuickItem {
                 id: tejasItem
                 coordinate: QtPositioning.coordinate(worldMap.tejasLat, worldMap.tejasLon)
@@ -947,7 +1019,7 @@ Item {
 
                     Text {
                         anchors.top: tejasBody.bottom; anchors.horizontalCenter: parent.horizontalCenter; anchors.topMargin: 3
-                        text: "IAF TEJAS MK1A\n[ TRISHUL BASE ]"
+                        text: root.assetAirName
                         color: "#e5a93c"; font.family: root.fontFamily; font.pixelSize: 8; font.weight: Font.Bold; horizontalAlignment: Text.AlignHCenter; style: Text.Outline; styleColor: "#000000"
                     }
                 }
@@ -985,7 +1057,7 @@ Item {
 
                     Text {
                         anchors.bottom: parent.top; anchors.horizontalCenter: parent.horizontalCenter; anchors.bottomMargin: 2
-                        text: "K-4 SLBM // HYPERSONIC"; color: "#ffaa00"; font.family: root.fontFamily; font.pixelSize: 9; font.weight: Font.Bold; style: Text.Outline; styleColor: "#000000"
+                        text: root.missileName + " SLBM // HYPERSONIC"; color: "#ffaa00"; font.family: root.fontFamily; font.pixelSize: 9; font.weight: Font.Bold; style: Text.Outline; styleColor: "#000000"
                     }
                 }
             }
@@ -1125,7 +1197,7 @@ Item {
                 }
 
                 Rectangle { width: parent.width; height: 1; color: Qt.rgba(1.0, 0.0, 0.2, 0.2) }
-                Text { text: "TARGET: 12°58'17.6\" N, 80°02'35.1\" E // GSAT-7A ORBIT: 35,786 KM"; color: Qt.rgba(1.0, 0.5, 0.5, 0.7); font.family: root.fontFamily; font.pixelSize: 9; font.letterSpacing: 0.5 }
+                Text { text: "TARGET: " + root.targetDms + " // " + root.satelliteName + " ORBIT: " + root.satelliteOrbit; color: Qt.rgba(1.0, 0.5, 0.5, 0.7); font.family: root.fontFamily; font.pixelSize: 9; font.letterSpacing: 0.5 }
             }
         }
 
@@ -1154,7 +1226,7 @@ Item {
 
                 RowLayout {
                     width: parent.width
-                    Text { text: "[ OPTICAL FLIR // BAY OF BENGAL ]"; color: root.hudGreen; font.family: root.fontFamily; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 1.2 }
+                    Text { text: "[ OPTICAL FLIR // " + root.strikeAssetName + " ]"; color: root.hudGreen; font.family: root.fontFamily; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 1.2 }
                     Item { Layout.fillWidth: true }
                     Text { text: "NIGHT-VISION CH-04"; color: root.mutedTextColor; font.family: root.fontFamily; font.pixelSize: 9 }
                 }
@@ -1171,7 +1243,7 @@ Item {
                         anchors.centerIn: parent
                         spacing: 2
                         Text {
-                            text: "SUB-ID: INS ARIHANT (SSBN-80) // CODE: CHAKRA-IV"
+                            text: "SUB-ID: " + root.strikeAssetShort
                             color: root.hudGreen; font.family: root.fontFamily; font.pixelSize: 10; font.weight: Font.Bold
                         }
                         Text {
@@ -1325,7 +1397,7 @@ Item {
 
                 RowLayout {
                     width: parent.width
-                    Text { text: "[ COMMANDER-IN-CHIEF // GROUND STATION ]"; color: root.pmoGoldColor; font.family: root.fontFamily; font.pixelSize: 13; font.weight: Font.Bold; font.letterSpacing: 1.2 }
+                    Text { text: root.commandStationTitle; color: root.pmoGoldColor; font.family: root.fontFamily; font.pixelSize: 13; font.weight: Font.Bold; font.letterSpacing: 1.2 }
                     Item { Layout.fillWidth: true }
                     Row {
                         spacing: 5
@@ -1338,7 +1410,7 @@ Item {
                                 NumberAnimation { to: 1.0; duration: 300 }
                             }
                         }
-                        Text { text: "DEFCON 1"; color: root.pmoGoldColor; font.family: root.fontFamily; font.pixelSize: 11; font.weight: Font.Bold }
+                        Text { text: root.defconLevel; color: root.pmoGoldColor; font.family: root.fontFamily; font.pixelSize: 11; font.weight: Font.Bold }
                     }
                 }
 
@@ -1427,7 +1499,7 @@ Item {
                 }
 
                 Rectangle { width: parent.width; height: 1; color: Qt.rgba(229, 169, 60, 0.2) }
-                Text { text: "AUTH KEY // PMO: #984-ALPHA-CMD | CAPTAIN: #412-KILO-VLS // AUTH-VERIFIED"; color: Qt.rgba(229, 169, 60, 0.7); font.family: root.fontFamily; font.pixelSize: 9; font.letterSpacing: 0.5 }
+                Text { text: "AUTH KEY // " + root.authorityCode; color: Qt.rgba(229, 169, 60, 0.7); font.family: root.fontFamily; font.pixelSize: 9; font.letterSpacing: 0.5 }
             }
         }
 
@@ -1587,7 +1659,7 @@ Item {
         interval: 350
         repeat: false
         onTriggered: {
-            case2Manager.addLog("01", "SATELLITE UPLINK ONLINE", "GSAT-7A Military Surveillance Active (Alt: 35,786 km)", "ONLINE")
+            case2Manager.addLog("01", "SATELLITE UPLINK ONLINE", root.satelliteName + " " + root.satelliteDesc, "ONLINE")
             panZoomAnim.restart()
             step2Timer.restart()
         }
@@ -1598,7 +1670,7 @@ Item {
         CoordinateAnimation {
             target: worldMap
             property: "center"
-            to: QtPositioning.coordinate(23.5937, 78.9629)
+            to: QtPositioning.coordinate((root.satDeployLat + root.targetLat) / 2.0, (root.satDeployLon + root.targetLon) / 2.0)
             duration: 2200
             easing.type: Easing.InOutCubic
         }
@@ -1633,8 +1705,8 @@ Item {
 
     ParallelAnimation {
         id: satDeployAnim
-        NumberAnimation { target: worldMap; property: "satLat"; to: 34.5000; duration: 1800; easing.type: Easing.OutCubic }
-        NumberAnimation { target: worldMap; property: "satLon"; to: 76.5000; duration: 1800; easing.type: Easing.OutCubic }
+        NumberAnimation { target: worldMap; property: "satLat"; to: root.satDeployLat; duration: 1800; easing.type: Easing.OutCubic }
+        NumberAnimation { target: worldMap; property: "satLon"; to: root.satDeployLon; duration: 1800; easing.type: Easing.OutCubic }
     }
 
     Timer {
@@ -1642,7 +1714,7 @@ Item {
         interval: 1100
         repeat: false
         onTriggered: {
-            case2Manager.addLog("02", "TARGET GPS ACQUIRED", "12°58'17.6\" N, 80°02'35.1\" E [Plus Code: 7M42X2CV+J6]", "LOCATED")
+            case2Manager.addLog("02", "TARGET GPS ACQUIRED", root.targetDms + " [Plus Code: " + root.targetPlusCode + "]", "LOCATED")
             step6Timer.restart()
         }
     }
@@ -1666,6 +1738,7 @@ Item {
 
             worldMap.targetLocked = true
             worldMap.laserActive = true
+            console.log("[TACTICAL LOCKSCREEN] Target Locked at " + root.targetLat.toFixed(6) + "°, " + root.targetLon.toFixed(6) + "°. Coherent laser ray engaged.")
             autoCase3Timer.restart()
         }
     }
@@ -1750,7 +1823,7 @@ Item {
         interval: 400
         repeat: false
         onTriggered: {
-            case3Manager.addLog("01", "STRIKE ASSET IDENTIFIED", "INS Arihant Submarine (Bay of Bengal) Armed & Ready", "READY")
+            case3Manager.addLog("01", "STRIKE ASSET IDENTIFIED", root.strikeAssetName + " " + root.strikeAssetDetail, "READY")
             c3Step2Timer.restart()
         }
     }
@@ -1770,7 +1843,7 @@ Item {
         CoordinateAnimation {
             target: worldMap
             property: "center"
-            to: QtPositioning.coordinate(15.2, 85.5)
+            to: QtPositioning.coordinate(root.subLat, root.subLon)
             duration: 2000
             easing.type: Easing.InOutCubic
         }
@@ -1797,7 +1870,7 @@ Item {
         interval: 1200
         repeat: false
         onTriggered: {
-            case3Manager.addLog("02", "PRIME MINISTER AUTH VERIFIED", "Dual-Key Command Code #984-ALPHA Matched & Authorized", "AUTHORIZED")
+            case3Manager.addLog("02", root.authorityTitle, root.authorityCode, "AUTHORIZED")
 
             case3Manager.subStatusText = "STATUS: BLOWING MAIN BALLAST // SURFACING..."
             subSurfaceAnim.restart()
@@ -1857,7 +1930,7 @@ Item {
         CoordinateAnimation {
             target: worldMap
             property: "center"
-            to: QtPositioning.coordinate(14.0, 83.1)
+            to: QtPositioning.coordinate((root.subLat + root.targetLat) / 2.0, (root.subLon + root.targetLon) / 2.0)
             duration: 2200
             easing.type: Easing.InOutCubic
         }
@@ -1900,7 +1973,7 @@ Item {
         interval: 200
         repeat: false
         onTriggered: {
-            case3Manager.addLog("03", "MISSILE FIRED // TARGET DESTROYED", "K-4 Kinetic Impact Confirmed // 100% Neutralized", "DESTROYED")
+            case3Manager.addLog("03", "MISSILE FIRED // TARGET DESTROYED", root.missileName + " Kinetic Impact Confirmed // 100% Neutralized", "DESTROYED")
             case3Manager.isFinished = true
             c3ImpactZoomAnim.restart()
         }
@@ -2012,6 +2085,7 @@ Item {
     }
 
     Component.onCompleted: {
+        loadCustomEnv()
         passField.forceActiveFocus()
         if (typeof authenticator !== "undefined" && authenticator) {
             authenticator.startAuthenticating()

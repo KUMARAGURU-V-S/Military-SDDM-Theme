@@ -1,6 +1,6 @@
-# 🇮🇳 Military SDDM Theme (NIA Tactical Login)
+# Tactical Military SDDM Theme
 
-A high-security, authentic tactical military SDDM login theme built with pure **Qt 6 / QML**, **QtLocation**, and **QtPositioning** without heavy web engines. Featuring the **National Investigation Agency (NIA)** emblem, state-machine security protocols, and an interactive satellite surveillance and laser-targeting sequence.
+A high-security, authentic tactical military SDDM login theme built with pure **Qt 6 / QML**, **QtLocation**, and **QtPositioning** without heavy web engines. Featuring a central tactical command emblem, state-machine security protocols, and an interactive satellite surveillance and laser-targeting sequence.
 
 ---
 
@@ -8,7 +8,7 @@ A high-security, authentic tactical military SDDM login theme built with pure **
 
 ### Case 1: Central Command Authentication Terminal
 - **Background:** Deep military stealth charcoal (`#080a08`) with tactical reticle crosshairs.
-- **Centerpiece:** National Investigation Agency (NIA) vector SVG emblem enlarged to **250px** for commanding visual authority.
+- **Centerpiece:** Tactical military vector SVG emblem enlarged to **250px** for commanding visual authority.
 - **Login Prompts:** Tactical monospace input fields (`OPERATOR //:` and `PASSCODE //:`) positioned directly beneath the emblem, with night-vision phosphor green active focus highlights.
 - **Action Button:** Grammatically precise military command: **`[ AUTHENTICATE ]`** (configurable to `[ LOG IN ]` with proper verb spacing).
 - **Session & Power Controls:**
@@ -24,9 +24,9 @@ When Fun Mode is armed and authentication fails (or upon direct trigger):
 2. Rapidly blinks **exactly 3 times**.
 3. Seamlessly triggers **Case 2**:
    - **Interactive Base Map:** Live OpenStreetMap layer starting from a global orbital perspective.
-   - **Geographical Pan & Zoom:** Animates dynamically to center on India ($23.5937^\circ\text{ N}, 78.9629^\circ\text{ E}$) at zoom $5.5$.
-   - **Satellite Deployment:** `GSAT-7A // MIL-ORBIT` (`MapQuickItem`) flies across real-world GPS coordinates into northern India airspace ($34.50^\circ\text{ N}, 76.50^\circ\text{ E}$).
-   - **Pulsing Ground Reticle:** Locks onto Central India Command ($21.1458^\circ\text{ N}, 79.0882^\circ\text{ E}$) with expanding radar rings and crosshairs.
+   - **Geographical Pan & Zoom:** Animates dynamically to center on **Tactical Sector Alpha** (Target Coordinates configurable via `.env`) at zoom $5.5$.
+   - **Satellite Deployment:** `ORBITAL-SURV-1 // MIL-ORBIT` (`MapQuickItem`) flies across orbital GPS coordinates into the configured deployment sector (configurable via `.env`).
+   - **Pulsing Ground Reticle:** Locks onto **Target Coordinates (Configurable via `.env`)** with expanding radar rings and crosshairs.
    - **Laser Targeting Beam:** Fires a glowing, energy-pulsing coherent red beam (`MapPolyline`) from the satellite directly into the ground target.
    - **Tactical HUD Feed:** Top-left semi-transparent red console typing out live synchronized events:
      * `> INITIALIZING ORBITAL TRACKING...`
@@ -39,12 +39,24 @@ When Fun Mode is armed and authentication fails (or upon direct trigger):
 
 ---
 
+## ⚙️ Environment Configuration (`.env`)
+
+All target coordinates, satellite names, command identifiers, and strike asset parameters are configurable locally via `.env` (ignored by Git):
+
+```bash
+cp .env.example .env
+# Edit .env with your custom coordinates and tactical identifiers
+./apply_env.sh
+```
+
+---
+
 ## 🚀 Quick Installation
 
 To install and activate the theme on your system:
 
 ```bash
-cd /mnt/linux_d_drive/Github/Military-SDDM-Theme
+cd Military-SDDM-Theme
 sudo ./install.sh
 ```
 
@@ -58,10 +70,10 @@ To test the theme in a standalone test window without logging out:
 
 ```bash
 # Using Plasma 6 / Qt 6 SDDM Greeter:
-sddm-greeter-qt6 --test-mode --theme /mnt/linux_d_drive/Github/Military-SDDM-Theme
+sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/Military-SDDM-Theme
 
 # Or using qml6 directly:
-cd /mnt/linux_d_drive/Github/Military-SDDM-Theme
+cd Military-SDDM-Theme
 qml6 Main.qml
 ```
 

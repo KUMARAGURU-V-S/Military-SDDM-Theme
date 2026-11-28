@@ -3,8 +3,8 @@
 Military SDDM Theme — Tactical Map Tile Cache Downloader
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Pre-caches OpenStreetMap satellite/tactical tiles for offline use,
-focusing on the target sector (12.9715628° N, 80.043079° E),
-strike corridors, India, and the global tactical overview.
+focusing on the configured target sector (from .env or CLI args),
+strike corridors, regional command zone, and the global tactical overview.
 
 Supports saving in:
   - QtLocation Cache format: osm_100-l-1-<z>-<x>-<y>.png
@@ -13,7 +13,7 @@ Supports saving in:
 
 Usage:
     python3 cache_tiles.py
-    python3 cache_tiles.py --target-lat 12.9715628 --target-lon 80.043079
+    python3 cache_tiles.py --target-lat 20.0 --target-lon 0.0
     sudo python3 cache_tiles.py --cache-dir /var/cache/sddm-worldmap-tiles
 """
 
@@ -53,10 +53,50 @@ def get_tiles_for_bbox(lat_min, lat_max, lon_min, lon_max, zoom):
             tiles.append((zoom, x, y))
     return tiles
 
-def get_scheduled_regions(target_lat=12.9715628, target_lon=80.043079):
+def load_env_coords(env_path):
+    """Read target and launch asset coordinates from .env if present, falling back to universal defaults."""
+    coords = {
+        "target_lat": 20.0,
+        "target_lon": 0.0,
+        "sub_lat": 10.0,
+        "sub_lon": 5.0,
+    }
+    if not env_path.is_file():
+        return coords
+
+    key_map = {
+        "TARGET_LAT": "target_lat",
+        "TARGET_LON": "target_lon",
+        "SUB_LAT": "sub_lat",
+        "SUB_LON": "sub_lon",
+    }
+    try:
+        with env_path.open("r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, val = line.split("=", 1)
+                key = key.strip()
+                if key in key_map:
+                    val = val.strip().strip('"').strip("'")
+                    try:
+                        coords[key_map[key]] = float(val)
+                    except ValueError:
+                        pass
+    except OSError:
+        pass
+    return coords
+
+def get_scheduled_regions(target_lat=20.0, target_lon=0.0, sub_lat=10.0, sub_lon=5.0):
+    corridor_lat_min = max(-85.0, min(sub_lat, target_lat) - 0.5)
+    corridor_lat_max = min(85.0, max(sub_lat, target_lat) + 0.5)
+    corridor_lon_min = max(-180.0, min(sub_lon, target_lon) - 0.5)
+    corridor_lon_max = min(180.0, max(sub_lon, target_lon) + 0.5)
+
     return [
         (
-            f"Target Epicenter [7M42X2CV+J6] ({target_lat:.4f}° N, {target_lon:.4f}° E)",
+            f"Target Epicenter ({target_lat:.4f}° N, {target_lon:.4f}° E)",
             target_lat - 0.015, target_lat + 0.015,
             target_lon - 0.015, target_lon + 0.015,
             14, 15
@@ -68,14 +108,17 @@ def get_scheduled_regions(target_lat=12.9715628, target_lon=80.043079):
             4, 13
         ),
         (
-            "Bay of Bengal to Target Strike Corridor",
-            12.50, 15.50,
-            min(target_lon - 0.25, 79.80), 86.50,
+            "Launch Asset to Target Strike Corridor",
+            corridor_lat_min, corridor_lat_max,
+            corridor_lon_min, corridor_lon_max,
             4, 8
         ),
         (
-            "India Strategic Command Zone",
-            8.0, 36.0, 68.0, 97.0,
+            "Regional Strategic Command Zone",
+            max(-85.0, min(sub_lat, target_lat) - 8.0),
+            min(85.0, max(sub_lat, target_lat) + 15.0),
+            max(-180.0, min(sub_lon, target_lon) - 12.0),
+            min(180.0, max(sub_lon, target_lon) + 12.0),
             4, 6
         ),
         (
@@ -129,16 +172,20 @@ def save_tile_to_destinations(z, x, y, data, target_dirs):
             pass
 
 def main():
+    script_dir = Path(__file__).resolve().parent
+    env_coords = load_env_coords(script_dir / ".env")
+
     parser = argparse.ArgumentParser(description="Cache tactical OSM map tiles for Military SDDM Theme")
-    parser.add_argument("--target-lat", type=float, default=12.9715628, help="Target Latitude")
-    parser.add_argument("--target-lon", type=float, default=80.043079, help="Target Longitude")
+    parser.add_argument("--target-lat", type=float, default=env_coords["target_lat"], help="Target Latitude (default: .env or 20.0)")
+    parser.add_argument("--target-lon", type=float, default=env_coords["target_lon"], help="Target Longitude (default: .env or 0.0)")
+    parser.add_argument("--sub-lat", type=float, default=env_coords["sub_lat"], help="Launch Asset Latitude (default: .env or 10.0)")
+    parser.add_argument("--sub-lon", type=float, default=env_coords["sub_lon"], help="Launch Asset Longitude (default: .env or 5.0)")
     parser.add_argument("--cache-dir", default=DEFAULT_SDDM_CACHE_DIR, help="SDDM Tile cache directory")
     parser.add_argument("--user-cache-dir", default=DEFAULT_USER_CACHE_DIR, help="User Lockscreen tile cache directory")
     parser.add_argument("--local-tiles", action="store_true", default=True, help="Also store in theme local tiles/ directory")
     parser.add_argument("--dry-run", action="store_true", help="Calculate tiles without downloading")
     args = parser.parse_args()
 
-    script_dir = Path(__file__).resolve().parent
     theme_tiles_dir = script_dir / "tiles"
     lockscreen_tiles_dir = script_dir / "lockscreen" / "contents" / "lockscreen" / "tiles"
 
@@ -158,7 +205,7 @@ def main():
         print(f"  • {d}")
     print("-" * 65)
 
-    regions = get_scheduled_regions(args.target_lat, args.target_lon)
+    regions = get_scheduled_regions(args.target_lat, args.target_lon, args.sub_lat, args.sub_lon)
     all_tiles = set()
     for name, lat_min, lat_max, lon_min, lon_max, z_min, z_max in regions:
         region_tiles = set()
@@ -239,7 +286,7 @@ def main():
             save_tile_to_destinations(z, x, y, data, target_dirs)
 
     print("\n✅ Target coordinates & tactical map pre-caching 100% complete!")
-    print(f"   Target epicenter (12.9715628° N, 80.043079° E) is now fully resolved and cached down to zoom level 15.")
+    print(f"   Target epicenter ({args.target_lat:.7f}° N, {args.target_lon:.7f}° E) is now fully resolved and cached down to zoom level 15.")
 
 if __name__ == "__main__":
     main()
