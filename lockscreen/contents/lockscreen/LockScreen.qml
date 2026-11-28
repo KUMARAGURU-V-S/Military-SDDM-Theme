@@ -998,22 +998,22 @@ Item {
             enabled: false
         }
 
-        // ── Case 2 Red Terminal Box (Disappears in Case 3) ──
+        // ── Case 2 & Case 3 Left Tactical Targeting Box ──
         Rectangle {
             id: hudFeedBox
             anchors.left: parent.left
             anchors.top: parent.top
             anchors.margins: 22
-            width: 400
-            height: 320
-            radius: 2
-            visible: root.state === "CASE_2"
-            opacity: root.state === "CASE_2" ? 1.0 : 0.0
+            width: 480
+            height: 310
+            radius: 3
+            visible: root.state === "CASE_2" || root.state === "CASE_3"
+            opacity: (root.state === "CASE_2" || root.state === "CASE_3") ? 1.0 : 0.0
             Behavior on opacity { NumberAnimation { duration: 400 } }
 
-            color: Qt.rgba(0.08, 0.015, 0.015, 0.92)
+            color: Qt.rgba(0.08, 0.015, 0.015, 0.94)
             border.color: "#ff0033"
-            border.width: 1
+            border.width: 1.5
 
             Column {
                 id: hudColumn
@@ -1023,12 +1023,12 @@ Item {
 
                 RowLayout {
                     width: parent.width
-                    Text { text: "[ TACTICAL UPLINK FEED ]"; color: "#ff3b30"; font.family: root.fontFamily; font.pixelSize: 12; font.weight: Font.Bold; font.letterSpacing: 1.5 }
+                    Text { text: "[ TACTICAL TARGETING FEED ]"; color: "#ff3b30"; font.family: root.fontFamily; font.pixelSize: 13; font.weight: Font.Bold; font.letterSpacing: 1.5 }
                     Item { Layout.fillWidth: true }
                     Row {
-                        spacing: 4
+                        spacing: 5
                         Rectangle {
-                            width: 6; height: 6; radius: 3; color: "#ff0033"
+                            width: 8; height: 8; radius: 4; color: "#ff0033"
                             anchors.verticalCenter: parent.verticalCenter
                             SequentialAnimation on opacity {
                                 loops: Animation.Infinite
@@ -1036,49 +1036,96 @@ Item {
                                 NumberAnimation { to: 1.0; duration: 350 }
                             }
                         }
-                        Text { text: "LIVE"; color: "#ff3b30"; font.family: root.fontFamily; font.pixelSize: 10; font.weight: Font.Bold }
+                        Text { text: "LIVE"; color: "#ff3b30"; font.family: root.fontFamily; font.pixelSize: 11; font.weight: Font.Bold }
                     }
                 }
 
                 Rectangle { width: parent.width; height: 1; color: Qt.rgba(1.0, 0.0, 0.2, 0.3) }
 
-                Column {
+                ListView {
+                    id: hudListView
                     width: parent.width
-                    spacing: 4
+                    height: 220
+                    model: case2FeedModel
+                    clip: true
+                    spacing: 6
+                    interactive: false
+                    delegate: Rectangle {
+                        width: hudListView.width
+                        height: 66
+                        color: index === case2FeedModel.count - 1
+                               ? Qt.rgba(0.24, 0.04, 0.04, 0.92)
+                               : Qt.rgba(0.10, 0.02, 0.02, 0.75)
+                        border.color: index === case2FeedModel.count - 1 ? "#ff3344" : "#551818"
+                        border.width: index === case2FeedModel.count - 1 ? 2 : 1
+                        radius: 3
 
-                    ListView {
-                        id: hudListView
-                        width: parent.width
-                        height: hudColumn.height - 95
-                        model: case2FeedModel
-                        clip: true
-                        spacing: 3
-                        interactive: false
-                        delegate: Text {
-                            width: hudListView.width
-                            text: model.entry
-                            color: index === case2FeedModel.count - 1 ? "#ffffff" : Qt.rgba(1.0, 0.8, 0.8, 0.85)
-                            font.family: root.fontFamily
-                            font.pixelSize: 11
-                            font.letterSpacing: 0.8
-                            wrapMode: Text.WordWrap
+                        Rectangle {
+                            width: 4
+                            height: parent.height - 8
+                            radius: 2
+                            anchors.left: parent.left
+                            anchors.leftMargin: 4
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: index === case2FeedModel.count - 1 ? "#ff3344" : "#772020"
                         }
-                        onCountChanged: positionViewAtEnd()
-                    }
 
-                    Text {
-                        text: case2Manager.isFinished ? " " : "> _"
-                        color: "#ff0033"; font.family: root.fontFamily; font.pixelSize: 11; font.weight: Font.Bold
-                        SequentialAnimation on opacity {
-                            loops: Animation.Infinite
-                            NumberAnimation { to: 0.0; duration: 300 }
-                            NumberAnimation { to: 1.0; duration: 300 }
+                        Column {
+                            anchors.left: parent.left
+                            anchors.leftMargin: 16
+                            anchors.right: parent.right
+                            anchors.rightMargin: 10
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 3
+
+                            RowLayout {
+                                width: parent.width
+                                Rectangle {
+                                    width: 58; height: 18; radius: 2
+                                    color: "#ff3344"
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: model.step ? model.step : ("LOG " + (index + 1))
+                                        color: "#ffffff"
+                                        font.family: root.fontFamily
+                                        font.pixelSize: 10
+                                        font.weight: Font.Bold
+                                    }
+                                }
+                                Text {
+                                    text: model.title
+                                    color: "#ffffff"
+                                    font.family: root.fontFamily
+                                    font.pixelSize: 13
+                                    font.weight: Font.Bold
+                                    Layout.fillWidth: true
+                                    elide: Text.ElideRight
+                                }
+                                Text {
+                                    text: model.status ? model.status : "ACTIVE"
+                                    color: model.status === "LOCKED" ? "#00ff88" : "#ffaa44"
+                                    font.family: root.fontFamily
+                                    font.pixelSize: 10
+                                    font.weight: Font.Bold
+                                }
+                            }
+
+                            Text {
+                                width: parent.width
+                                text: model.detail
+                                color: "#d8e0d5"
+                                font.family: root.fontFamily
+                                font.pixelSize: 11
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideRight
+                            }
                         }
                     }
+                    onCountChanged: positionViewAtEnd()
                 }
 
                 Rectangle { width: parent.width; height: 1; color: Qt.rgba(1.0, 0.0, 0.2, 0.2) }
-                Text { text: "SAT: 34.50° N, 76.50° E | ALT: 35,786 KM\nLOCK: ACTIVE | COHERENT BEAM: 1.21 GW"; color: Qt.rgba(1.0, 0.4, 0.4, 0.6); font.family: root.fontFamily; font.pixelSize: 9; font.letterSpacing: 0.5 }
+                Text { text: "TARGET: 12°58'17.6\" N, 80°02'35.1\" E // GSAT-7A ORBIT: 35,786 KM"; color: Qt.rgba(1.0, 0.5, 0.5, 0.7); font.family: root.fontFamily; font.pixelSize: 9; font.letterSpacing: 0.5 }
             }
         }
 
@@ -1086,11 +1133,12 @@ Item {
         Rectangle {
             id: submarineFlirBox
             anchors.left: parent.left
-            anchors.top: parent.top
-            anchors.margins: 22
-            width: 420
-            height: 290
-            radius: 2
+            anchors.top: hudFeedBox.bottom
+            anchors.topMargin: 12
+            anchors.leftMargin: 22
+            width: 480
+            height: 250
+            radius: 3
             visible: root.state === "CASE_3"
             opacity: root.state === "CASE_3" ? 1.0 : 0.0
             Behavior on opacity { NumberAnimation { duration: 500 } }
@@ -1258,16 +1306,16 @@ Item {
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.margins: 22
-            width: 440
-            height: 480
-            radius: 2
+            width: 490
+            height: 330
+            radius: 3
             visible: root.state === "CASE_3"
             opacity: root.state === "CASE_3" ? 1.0 : 0.0
             Behavior on opacity { NumberAnimation { duration: 400 } }
 
             color: Qt.rgba(0.08, 0.05, 0.02, 0.94)
             border.color: root.pmoGoldColor
-            border.width: 1
+            border.width: 1.5
 
             Column {
                 id: pmoColumn
@@ -1277,12 +1325,12 @@ Item {
 
                 RowLayout {
                     width: parent.width
-                    Text { text: "[ COMMANDER-IN-CHIEF // GROUND STATION ]"; color: root.pmoGoldColor; font.family: root.fontFamily; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 1.2 }
+                    Text { text: "[ COMMANDER-IN-CHIEF // GROUND STATION ]"; color: root.pmoGoldColor; font.family: root.fontFamily; font.pixelSize: 13; font.weight: Font.Bold; font.letterSpacing: 1.2 }
                     Item { Layout.fillWidth: true }
                     Row {
-                        spacing: 4
+                        spacing: 5
                         Rectangle {
-                            width: 6; height: 6; radius: 3; color: root.pmoGoldColor
+                            width: 8; height: 8; radius: 4; color: root.pmoGoldColor
                             anchors.verticalCenter: parent.verticalCenter
                             SequentialAnimation on opacity {
                                 loops: Animation.Infinite
@@ -1290,50 +1338,96 @@ Item {
                                 NumberAnimation { to: 1.0; duration: 300 }
                             }
                         }
-                        Text { text: "DEFCON 1"; color: root.pmoGoldColor; font.family: root.fontFamily; font.pixelSize: 10; font.weight: Font.Bold }
+                        Text { text: "DEFCON 1"; color: root.pmoGoldColor; font.family: root.fontFamily; font.pixelSize: 11; font.weight: Font.Bold }
                     }
                 }
 
                 Rectangle { width: parent.width; height: 1; color: Qt.rgba(229, 169, 60, 0.3) }
 
-                Column {
+                ListView {
+                    id: pmoListView
                     width: parent.width
-                    spacing: 4
+                    height: 235
+                    model: case3EventModel
+                    clip: true
+                    spacing: 6
+                    interactive: false
+                    delegate: Rectangle {
+                        width: pmoListView.width
+                        height: 70
+                        color: index === case3EventModel.count - 1
+                               ? Qt.rgba(0.24, 0.17, 0.04, 0.94)
+                               : Qt.rgba(0.09, 0.06, 0.02, 0.75)
+                        border.color: index === case3EventModel.count - 1 ? root.pmoGoldColor : "#664818"
+                        border.width: index === case3EventModel.count - 1 ? 2 : 1
+                        radius: 3
 
-                    ListView {
-                        id: pmoListView
-                        width: parent.width
-                        height: pmoColumn.height - 95
-                        model: case3EventModel
-                        clip: true
-                        spacing: 2
-                        interactive: true
-                        boundsBehavior: Flickable.StopAtBounds
-                        delegate: Text {
-                            width: pmoListView.width
-                            text: model.entry
-                            color: index === case3EventModel.count - 1 ? "#ffffff" : Qt.rgba(1.0, 0.9, 0.7, 0.85)
-                            font.family: root.fontFamily
-                            font.pixelSize: 10
-                            font.letterSpacing: 0.6
-                            wrapMode: Text.WordWrap
+                        Rectangle {
+                            width: 4
+                            height: parent.height - 8
+                            radius: 2
+                            anchors.left: parent.left
+                            anchors.leftMargin: 4
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: index === case3EventModel.count - 1 ? root.pmoGoldColor : "#886022"
                         }
-                        onCountChanged: positionViewAtEnd()
-                    }
 
-                    Text {
-                        text: case3Manager.isFinished ? "[ MISSION COMPLETE // DEFCON 5 ]" : "> _"
-                        color: root.pmoGoldColor; font.family: root.fontFamily; font.pixelSize: 11; font.weight: Font.Bold
-                        SequentialAnimation on opacity {
-                            loops: Animation.Infinite
-                            NumberAnimation { to: 0.0; duration: 250 }
-                            NumberAnimation { to: 1.0; duration: 250 }
+                        Column {
+                            anchors.left: parent.left
+                            anchors.leftMargin: 16
+                            anchors.right: parent.right
+                            anchors.rightMargin: 10
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 3
+
+                            RowLayout {
+                                width: parent.width
+                                Rectangle {
+                                    width: 58; height: 18; radius: 2
+                                    color: root.pmoGoldColor
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: model.step ? model.step : ("LOG " + (index + 1))
+                                        color: "#000000"
+                                        font.family: root.fontFamily
+                                        font.pixelSize: 10
+                                        font.weight: Font.Bold
+                                    }
+                                }
+                                Text {
+                                    text: model.title
+                                    color: "#ffffff"
+                                    font.family: root.fontFamily
+                                    font.pixelSize: 13
+                                    font.weight: Font.Bold
+                                    Layout.fillWidth: true
+                                    elide: Text.ElideRight
+                                }
+                                Text {
+                                    text: model.status ? model.status : "ACTIVE"
+                                    color: model.status === "AUTHORIZED" || model.status === "DESTROYED" ? "#00ff88" : "#ffbb44"
+                                    font.family: root.fontFamily
+                                    font.pixelSize: 10
+                                    font.weight: Font.Bold
+                                }
+                            }
+
+                            Text {
+                                width: parent.width
+                                text: model.detail
+                                color: "#eed8aa"
+                                font.family: root.fontFamily
+                                font.pixelSize: 11
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideRight
+                            }
                         }
                     }
+                    onCountChanged: positionViewAtEnd()
                 }
 
                 Rectangle { width: parent.width; height: 1; color: Qt.rgba(229, 169, 60, 0.2) }
-                Text { text: "AUTH KEY // PMO: #984-ALPHA-CMD | CAPTAIN: #412-KILO-VLS\nCLEARANCE: NCA-PRIME-MINISTER-OFFICIAL"; color: Qt.rgba(229, 169, 60, 0.6); font.family: root.fontFamily; font.pixelSize: 8; font.letterSpacing: 0.5 }
+                Text { text: "AUTH KEY // PMO: #984-ALPHA-CMD | CAPTAIN: #412-KILO-VLS // AUTH-VERIFIED"; color: Qt.rgba(229, 169, 60, 0.7); font.family: root.fontFamily; font.pixelSize: 9; font.letterSpacing: 0.5 }
             }
         }
 
@@ -1443,8 +1537,17 @@ Item {
         id: case2Manager
         property bool isFinished: false
 
+        function addLog(step, title, detail, status) {
+            case2FeedModel.append({
+                "step": step,
+                "title": title,
+                "detail": detail,
+                "status": status
+            })
+        }
+
         function addLine(txt) {
-            case2FeedModel.append({ "entry": txt })
+            case2FeedModel.append({ "step": "LOG", "title": txt, "detail": "", "status": "ACTIVE" })
         }
 
         function startSequence() {
@@ -1481,10 +1584,10 @@ Item {
 
     Timer {
         id: step1Timer
-        interval: 300
+        interval: 350
         repeat: false
         onTriggered: {
-            case2Manager.addLine("> INITIALIZING ORBITAL TRACKING...")
+            case2Manager.addLog("01", "SATELLITE UPLINK ONLINE", "GSAT-7A Military Surveillance Active (Alt: 35,786 km)", "ONLINE")
             panZoomAnim.restart()
             step2Timer.restart()
         }
@@ -1513,8 +1616,8 @@ Item {
         interval: 1000
         repeat: false
         onTriggered: {
-            case2Manager.addLine("> SATELLITE UPLINK ESTABLISHED.")
-            step3Timer.restart()
+            satDeployAnim.restart()
+            step4Timer.restart()
         }
     }
 
@@ -1523,7 +1626,6 @@ Item {
         interval: 900
         repeat: false
         onTriggered: {
-            case2Manager.addLine("> SECURING ENCRYPTED CHANNELS...")
             satDeployAnim.restart()
             step4Timer.restart()
         }
@@ -1537,11 +1639,11 @@ Item {
 
     Timer {
         id: step4Timer
-        interval: 850
+        interval: 1100
         repeat: false
         onTriggered: {
-            case2Manager.addLine("> ACQUIRING GPS COORDINATES...")
-            step5Timer.restart()
+            case2Manager.addLog("02", "TARGET GPS ACQUIRED", "12°58'17.6\" N, 80°02'35.1\" E [Plus Code: 7M42X2CV+J6]", "LOCATED")
+            step6Timer.restart()
         }
     }
 
@@ -1550,17 +1652,16 @@ Item {
         interval: 900
         repeat: false
         onTriggered: {
-            case2Manager.addLine("> TRIANGULATING TRAJECTORY: 12.9716° N, 80.0431° E...")
             step6Timer.restart()
         }
     }
 
     Timer {
         id: step6Timer
-        interval: 950
+        interval: 1100
         repeat: false
         onTriggered: {
-            case2Manager.addLine("> TARGET LOCKED: 12°58'17.6\" N, 80°02'35.1\" E.")
+            case2Manager.addLog("03", "TARGET LOCKED // LASER ENGAGED", "Coherent Optical Laser Ray Fired on Ground Coordinates", "LOCKED")
             case2Manager.isFinished = true
 
             worldMap.targetLocked = true
@@ -1591,8 +1692,17 @@ Item {
         property bool missileEgressing: false
         property string subStatusText: "STATUS: SUBMERGED // DEPTH: 80M"
 
+        function addLog(step, title, detail, status) {
+            case3EventModel.append({
+                "step": step,
+                "title": title,
+                "detail": detail,
+                "status": status
+            })
+        }
+
         function addLine(txt) {
-            case3EventModel.append({ "entry": txt })
+            case3EventModel.append({ "step": "LOG", "title": txt, "detail": "", "status": "ACTIVE" })
         }
 
         function startSequence() {
@@ -1640,22 +1750,16 @@ Item {
         interval: 400
         repeat: false
         onTriggered: {
-            case3Manager.addLine("> STRATEGIC FORCES COMMAND (SFC) ALERT ACKNOWLEDGED.")
-            case3Manager.addLine("> SCANNING THEATRE LAUNCH PLATFORMS...")
+            case3Manager.addLog("01", "STRIKE ASSET IDENTIFIED", "INS Arihant Submarine (Bay of Bengal) Armed & Ready", "READY")
             c3Step2Timer.restart()
         }
     }
 
     Timer {
         id: c3Step2Timer
-        interval: 1200
+        interval: 1000
         repeat: false
         onTriggered: {
-            case3Manager.addLine("  [+] AIR FORCE: TEJAS MK1A // BASE TRISHUL [ARMED]")
-            case3Manager.addLine("  [+] NAVY: INS VIKRANT CSG // ARABIAN SEA [PATROL]")
-            case3Manager.addLine("  [+] STRATEGIC: INS ARIHANT // BAY OF BENGAL [OPTIMAL]")
-            case3Manager.addLine("> SELECTING PRIMARY STRIKE ASSET: INS ARIHANT")
-
             c3FocusPanAnim.restart()
             c3Step3Timer.restart()
         }
@@ -1681,24 +1785,19 @@ Item {
 
     Timer {
         id: c3Step3Timer
-        interval: 1800
+        interval: 1500
         repeat: false
         onTriggered: {
-            case3Manager.addLine("> SECURE QUANTUM LINK ESTABLISHED WITH ASSET.")
-            case3Manager.addLine("> AWAITING DUAL-KEY AUTH FROM PMO & COMMANDER-IN-CHIEF...")
             c3Step4Timer.restart()
         }
     }
 
     Timer {
         id: c3Step4Timer
-        interval: 1400
+        interval: 1200
         repeat: false
         onTriggered: {
-            case3Manager.addLine("> VERIFYING DUAL-KEY PROTOCOL:")
-            case3Manager.addLine("  [PMO / COMMANDER-IN-CHIEF]: CODE #984-ALPHA [MATCHED]")
-            case3Manager.addLine("  [SUBMARINE CAPTAIN CODE]: #412-KILO [MATCHED]")
-            case3Manager.addLine("> STRIKE AUTHORIZATION GRANTED BY PRIME MINISTER.")
+            case3Manager.addLog("02", "PRIME MINISTER AUTH VERIFIED", "Dual-Key Command Code #984-ALPHA Matched & Authorized", "AUTHORIZED")
 
             case3Manager.subStatusText = "STATUS: BLOWING MAIN BALLAST // SURFACING..."
             subSurfaceAnim.restart()
@@ -1720,7 +1819,6 @@ Item {
         interval: 1700
         repeat: false
         onTriggered: {
-            case3Manager.addLine("> INS ARIHANT SURFACED. OPENING VLS CELL-04 HATCH...")
             case3Manager.hatchOpen = true
             case3Manager.subStatusText = "STATUS: HATCH OPEN // COLD GAS EJECTION ARMED"
             c3Step6Timer.restart()
@@ -1732,9 +1830,6 @@ Item {
         interval: 1200
         repeat: false
         onTriggered: {
-            case3Manager.addLine("> MISSILE EGRESS: K-4 SLBM EJECTED FROM SILO!")
-            case3Manager.addLine("> BOOSTER IGNITION CONFIRMED. CLIMBING TO APOGEE...")
-
             case3Manager.missileEgressing = true
             case3Manager.subStatusText = "STATUS: LAUNCH COMMENCED // 1ST STAGE IGNITION"
 
@@ -1796,7 +1891,6 @@ Item {
         interval: 2200
         repeat: false
         onTriggered: {
-            case3Manager.addLine("> APOGEE REACHED (350 KM). TERMINAL DIVE AT MACH 7.5...")
             case3Manager.subStatusText = "STATUS: LAUNCH SUCCESSFUL // RE-SUBMERGING TO 120M"
         }
     }
@@ -1806,10 +1900,7 @@ Item {
         interval: 200
         repeat: false
         onTriggered: {
-            case3Manager.addLine("> KINETIC IMPACT CONFIRMED AT 12°58'17.6\" N, 80°02'35.1\" E.")
-            case3Manager.addLine("> PLUS CODE: 7M42X2CV+J6 (12.971563° N, 80.043079° E)")
-            case3Manager.addLine("> TARGET ANNIHILATED. BDA ASSESSMENT: 100% NEUTRALIZED.")
-            case3Manager.addLine("> MISSION ACCOMPLISHED. STRATEGIC ORDER EXECUTED.")
+            case3Manager.addLog("03", "MISSILE FIRED // TARGET DESTROYED", "K-4 Kinetic Impact Confirmed // 100% Neutralized", "DESTROYED")
             case3Manager.isFinished = true
             c3ImpactZoomAnim.restart()
         }
