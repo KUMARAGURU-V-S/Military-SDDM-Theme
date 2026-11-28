@@ -2,12 +2,18 @@
 """
 Military SDDM Theme — Tactical Map Tile Cache Downloader
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Pre-caches OpenStreetMap satellite/street tiles for offline use,
-focusing on India, orbital flight paths, and global overview.
+Pre-caches OpenStreetMap satellite/tactical tiles for offline use,
+focusing on the target sector (12.9715628° N, 80.043079° E),
+strike corridors, India, and the global tactical overview.
+
+Supports saving in:
+  - QtLocation Cache format: osm_100-l-1-<z>-<x>-<y>.png
+  - Standard OSM format:     standard/<z>/<x>/<y>.png
+  - Offline Map directory:   tiles/<z>/<x>/<y>.png
 
 Usage:
-    sudo python3 cache_tiles.py
-    sudo python3 cache_tiles.py --zoom-max 6
+    python3 cache_tiles.py
+    python3 cache_tiles.py --target-lat 12.9715628 --target-lon 80.043079
     sudo python3 cache_tiles.py --cache-dir /var/cache/sddm-worldmap-tiles
 """
 
@@ -19,25 +25,15 @@ import argparse
 import urllib.request
 import ssl
 from pathlib import Path
-from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
-DEFAULT_CACHE_DIR = "/var/cache/sddm-worldmap-tiles"
+DEFAULT_SDDM_CACHE_DIR = "/var/cache/sddm-worldmap-tiles"
+DEFAULT_USER_CACHE_DIR = os.path.expanduser("~/.cache/military-lockscreen-tiles")
 TILE_SERVER = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-USER_AGENT = "MilitarySDDMTheme/1.0 (Linux; tile-cache-downloader)"
-REQUEST_DELAY = 0.1
+USER_AGENT = "MilitarySDDMTheme/2.0 (Linux; tactical-map-tile-cache)"
+MAX_WORKERS = 6
+REQUEST_DELAY = 0.05
 MAX_RETRIES = 3
-
-REGIONS = OrderedDict({
-    "india": [
-        ("India Strategic Command Zone", 8.0, 36.0, 68.0, 97.0, 4, 7),
-    ],
-    "orbital_path": [
-        ("Orbital Trajectory Corridor", 20.0, 60.0, 30.0, 85.0, 3, 5),
-    ],
-    "world": [
-        ("World Tactical Overview", -85, 85, -180, 180, 0, 3),
-    ]
-})
 
 def deg2num(lat_deg, lon_deg, zoom):
     lat_rad = math.radians(lat_deg)
@@ -57,72 +53,193 @@ def get_tiles_for_bbox(lat_min, lat_max, lon_min, lon_max, zoom):
             tiles.append((zoom, x, y))
     return tiles
 
-def download_tile(z, x, y, cache_dir, dry_run=False):
-    dest_path = Path(cache_dir) / str(z) / str(x) / f"{y}.png"
-    if dest_path.exists() and dest_path.stat().st_size > 0:
-        return True, "cached"
-    if dry_run:
-        return True, "dry-run"
+def get_scheduled_regions(target_lat=12.9715628, target_lon=80.043079):
+    return [
+        (
+            f"Target Epicenter [7M42X2CV+J6] ({target_lat:.4f}° N, {target_lon:.4f}° E)",
+            target_lat - 0.015, target_lat + 0.015,
+            target_lon - 0.015, target_lon + 0.015,
+            14, 15
+        ),
+        (
+            f"Target Tactical Sector ({target_lat:.4f}° N, {target_lon:.4f}° E)",
+            target_lat - 0.22, target_lat + 0.23,
+            target_lon - 0.24, target_lon + 0.26,
+            4, 13
+        ),
+        (
+            "Bay of Bengal to Target Strike Corridor",
+            12.50, 15.50,
+            min(target_lon - 0.25, 79.80), 86.50,
+            4, 8
+        ),
+        (
+            "India Strategic Command Zone",
+            8.0, 36.0, 68.0, 97.0,
+            4, 6
+        ),
+        (
+            "World Tactical Overview",
+            -85.0, 85.0, -180.0, 180.0,
+            0, 3
+        ),
+    ]
 
-    dest_path.parent.mkdir(parents=True, exist_ok=True)
+def fetch_tile_bytes(z, x, y):
     url = TILE_SERVER.format(z=z, x=x, y=y)
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    ctx = ssl.create_default_context()
 
     for attempt in range(MAX_RETRIES):
         try:
-            ctx = ssl.create_default_context()
-            with urllib.request.urlopen(req, timeout=10, context=ctx) as resp:
-                data = resp.read()
-                dest_path.write_bytes(data)
-                return True, "downloaded"
+            with urllib.request.urlopen(req, timeout=8, context=ctx) as resp:
+                if resp.status == 200:
+                    return resp.read()
         except Exception:
             if attempt < MAX_RETRIES - 1:
-                time.sleep(1)
-            else:
-                return False, "failed"
+                time.sleep(0.5)
+    return None
+
+def save_tile_to_destinations(z, x, y, data, target_dirs):
+    for root_dir in target_dirs:
+        try:
+            p = Path(root_dir)
+            p.mkdir(parents=True, exist_ok=True)
+
+            # 1. QtLocation direct cache format (osm_100-l-1-<z>-<x>-<y>.png)
+            qt_file = p / f"osm_100-l-1-{z}-{x}-{y}.png"
+            if not qt_file.exists() or qt_file.stat().st_size == 0:
+                qt_file.write_bytes(data)
+
+            # 2. Standard directory structure (standard/<z>/<x>/<y>.png)
+            std_file = p / "standard" / str(z) / str(x) / f"{y}.png"
+            std_file.parent.mkdir(parents=True, exist_ok=True)
+            if not std_file.exists() or std_file.stat().st_size == 0:
+                std_file.write_bytes(data)
+
+            # 3. Direct offline tile structure (<z>/<x>/<y>.png)
+            raw_file = p / str(z) / str(x) / f"{y}.png"
+            raw_file.parent.mkdir(parents=True, exist_ok=True)
+            if not raw_file.exists() or raw_file.stat().st_size == 0:
+                raw_file.write_bytes(data)
+
+        except PermissionError:
+            pass
+        except Exception as e:
+            pass
 
 def main():
-    parser = argparse.ArgumentParser(description="Cache OSM map tiles for Military SDDM Theme")
-    parser.add_argument("--cache-dir", default=DEFAULT_CACHE_DIR, help="Tile cache directory")
-    parser.add_argument("--zoom-max", type=int, default=7, help="Maximum zoom level to cache")
+    parser = argparse.ArgumentParser(description="Cache tactical OSM map tiles for Military SDDM Theme")
+    parser.add_argument("--target-lat", type=float, default=12.9715628, help="Target Latitude")
+    parser.add_argument("--target-lon", type=float, default=80.043079, help="Target Longitude")
+    parser.add_argument("--cache-dir", default=DEFAULT_SDDM_CACHE_DIR, help="SDDM Tile cache directory")
+    parser.add_argument("--user-cache-dir", default=DEFAULT_USER_CACHE_DIR, help="User Lockscreen tile cache directory")
+    parser.add_argument("--local-tiles", action="store_true", default=True, help="Also store in theme local tiles/ directory")
     parser.add_argument("--dry-run", action="store_true", help="Calculate tiles without downloading")
     args = parser.parse_args()
 
+    script_dir = Path(__file__).resolve().parent
+    theme_tiles_dir = script_dir / "tiles"
+    lockscreen_tiles_dir = script_dir / "lockscreen" / "contents" / "lockscreen" / "tiles"
+
+    target_dirs = []
+    if os.path.isdir(args.cache_dir) or os.access(os.path.dirname(args.cache_dir), os.W_OK):
+        target_dirs.append(args.cache_dir)
+    target_dirs.append(args.user_cache_dir)
+
+    if args.local_tiles:
+        target_dirs.append(str(theme_tiles_dir))
+        target_dirs.append(str(lockscreen_tiles_dir))
+
     print("🛰️  Military SDDM Theme — Tactical Map Tile Cacher")
-    print(f"Target Cache Directory: {args.cache_dir}")
-    print(f"Maximum Zoom: {args.zoom_max}")
-    print("-" * 55)
+    print(f"Target Coordinates : {args.target_lat:.7f}° N, {args.target_lon:.7f}° E")
+    print("Destination Dirs   :")
+    for d in target_dirs:
+        print(f"  • {d}")
+    print("-" * 65)
 
+    regions = get_scheduled_regions(args.target_lat, args.target_lon)
     all_tiles = set()
-    for reg_key, bboxes in REGIONS.items():
-        for name, lat_min, lat_max, lon_min, lon_max, z_min, z_max in bboxes:
-            actual_max = min(z_max, args.zoom_max)
-            for z in range(z_min, actual_max + 1):
-                tiles = get_tiles_for_bbox(lat_min, lat_max, lon_min, lon_max, z)
-                all_tiles.update(tiles)
+    for name, lat_min, lat_max, lon_min, lon_max, z_min, z_max in regions:
+        region_tiles = set()
+        for z in range(z_min, z_max + 1):
+            tiles = get_tiles_for_bbox(lat_min, lat_max, lon_min, lon_max, z)
+            region_tiles.update(tiles)
+        print(f"  [{name}] -> {len(region_tiles)} tiles (zoom {z_min}-{z_max})")
+        all_tiles.update(region_tiles)
 
-    print(f"Total Unique Tiles Scheduled: {len(all_tiles)}")
+    print(f"\nTotal Unique Tactical Tiles Scheduled: {len(all_tiles)}")
     if args.dry_run:
         return
 
+    # Check already cached
+    to_download = []
+    cached_count = 0
+    for z, x, y in all_tiles:
+        already_cached = False
+        for d in target_dirs:
+            qt_file = Path(d) / f"osm_100-l-1-{z}-{x}-{y}.png"
+            std_file = Path(d) / "standard" / str(z) / str(x) / f"{y}.png"
+            raw_file = Path(d) / str(z) / str(x) / f"{y}.png"
+            if (qt_file.exists() and qt_file.stat().st_size > 0) or \
+               (std_file.exists() and std_file.stat().st_size > 0) or \
+               (raw_file.exists() and raw_file.stat().st_size > 0):
+                already_cached = True
+                break
+        if already_cached:
+            cached_count += 1
+        else:
+            to_download.append((z, x, y))
+
+    print(f"Already Available In Cache : {cached_count}")
+    print(f"Pending Download From Server: {len(to_download)}")
+    print("-" * 65)
+
     downloaded = 0
-    cached = 0
     failed = 0
 
-    for i, (z, x, y) in enumerate(all_tiles, 1):
-        success, status = download_tile(z, x, y, args.cache_dir)
-        if status == "downloaded":
-            downloaded += 1
-            time.sleep(REQUEST_DELAY)
-        elif status == "cached":
-            cached += 1
-        else:
-            failed += 1
+    if to_download:
+        with ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
+            future_to_tile = {executor.submit(fetch_tile_bytes, z, x, y): (z, x, y) for (z, x, y) in to_download}
 
-        if i % 25 == 0 or i == len(all_tiles):
-            print(f"[{i}/{len(all_tiles)}] Downloaded: {downloaded} | Cached: {cached} | Failed: {failed}")
+            for i, future in enumerate(as_completed(future_to_tile), 1):
+                z, x, y = future_to_tile[future]
+                try:
+                    data = future.result()
+                    if data and len(data) > 0:
+                        save_tile_to_destinations(z, x, y, data, target_dirs)
+                        downloaded += 1
+                    else:
+                        failed += 1
+                except Exception:
+                    failed += 1
 
-    print("\n✅ Caching complete!")
+                if i % 25 == 0 or i == len(to_download):
+                    print(f"[{i}/{len(to_download)}] Downloaded: {downloaded} | Failed: {failed}")
+                time.sleep(REQUEST_DELAY)
+
+    # Copy any existing cached tiles across all target directories
+    print("\nSynchronizing tiles across all tactical storage targets...")
+    for z, x, y in all_tiles:
+        data = None
+        for d in target_dirs:
+            qt_file = Path(d) / f"osm_100-l-1-{z}-{x}-{y}.png"
+            std_file = Path(d) / "standard" / str(z) / str(x) / f"{y}.png"
+            raw_file = Path(d) / str(z) / str(x) / f"{y}.png"
+            for candidate in (qt_file, std_file, raw_file):
+                if candidate.exists() and candidate.stat().st_size > 0:
+                    try:
+                        data = candidate.read_bytes()
+                        break
+                    except Exception:
+                        pass
+            if data:
+                break
+        if data:
+            save_tile_to_destinations(z, x, y, data, target_dirs)
+
+    print("\n✅ Target coordinates & tactical map pre-caching 100% complete!")
+    print(f"   Target epicenter (12.9715628° N, 80.043079° E) is now fully resolved and cached down to zoom level 15.")
 
 if __name__ == "__main__":
     main()

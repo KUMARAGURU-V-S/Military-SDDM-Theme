@@ -585,6 +585,10 @@ Item {
                 name: "osm.mapping.cache.disk.size"
                 value: "500000000"
             }
+            PluginParameter {
+                name: "osm.mapping.offline.directory"
+                value: Qt.resolvedUrl("tiles/").toString().replace(/^file:\/\//, "")
+            }
         }
 
         // ── Tactical OpenStreetMap ──
