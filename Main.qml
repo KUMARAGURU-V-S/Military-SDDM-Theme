@@ -618,8 +618,8 @@ Rectangle {
             // Coordinates for telemetry
             property real satLat: 58.0
             property real satLon: 35.0
-            property real targetLat: 21.1458   // Central India (Target Command Node)
-            property real targetLon: 79.0882
+            property real targetLat: 12.9715628   // Target Coordinates (12°58'17.6" N, 80°02'35.1" E)
+            property real targetLon: 80.043079
             property real subLat: 14.5000      // Bay of Bengal Submarine
             property real subLon: 86.2000
             property real carrierLat: 16.0000  // Arabian Sea INS Vikrant
@@ -636,8 +636,8 @@ Rectangle {
                 missileLat = (1 - t) * lat0 + t * lat1 + 2.8 * Math.sin(Math.PI * t)
                 missileLon = (1 - t) * lon0 + t * lon1
             }
-            property real cursorLat: 21.1458
-            property real cursorLon: 79.0882
+            property real cursorLat: 12.9715628
+            property real cursorLon: 80.043079
 
             // Operational status flags
             property bool laserActive: false
@@ -831,7 +831,7 @@ Rectangle {
                         anchors.top: parent.bottom
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.topMargin: 4
-                        text: worldMap.targetDestroyed ? "💥 TARGET DESTROYED // 100% NEUTRALIZED" : "TGT // 21.1458° N, 79.0882° E"
+                        text: worldMap.targetDestroyed ? "💥 TARGET DESTROYED // 100% NEUTRALIZED" : "TGT // 12°58'18\" N, 80°02'35\" E (12.9716° N, 80.0431° E)"
                         color: worldMap.targetDestroyed ? "#00ff88" : "#ff3b30"
                         font.family: root.fontFamily
                         font.pixelSize: 10
@@ -1605,7 +1605,7 @@ Rectangle {
         interval: 900
         repeat: false
         onTriggered: {
-            case2Manager.addLine("> TRIANGULATING TRAJECTORY...")
+            case2Manager.addLine("> TRIANGULATING TRAJECTORY: 12.9716° N, 80.0431° E...")
             step6Timer.restart()
         }
     }
@@ -1615,12 +1615,12 @@ Rectangle {
         interval: 950
         repeat: false
         onTriggered: {
-            case2Manager.addLine("> TARGET LOCKED.")
+            case2Manager.addLine("> TARGET LOCKED: 12°58'17.6\" N, 80°02'35.1\" E.")
             case2Manager.isFinished = true
 
             worldMap.targetLocked = true
             worldMap.laserActive = true
-            console.log("[TACTICAL SDDM] Target Locked in Central India. Coherent laser ray engaged.")
+            console.log("[TACTICAL SDDM] Target Locked at 12.971563° N, 80.043079° E. Coherent laser ray engaged.")
 
             // Automatically transition to Case 3 after 2.5 seconds
             autoCase3Timer.restart()
@@ -1838,7 +1838,7 @@ Rectangle {
         CoordinateAnimation {
             target: worldMap
             property: "center"
-            to: QtPositioning.coordinate(18.2, 82.5)
+            to: QtPositioning.coordinate(14.0, 83.1)
             duration: 2200
             easing.type: Easing.InOutCubic
         }
@@ -1886,7 +1886,8 @@ Rectangle {
         interval: 200
         repeat: false
         onTriggered: {
-            case3Manager.addLine("> KINETIC IMPACT CONFIRMED AT 21.1458° N, 79.0882° E.")
+            case3Manager.addLine("> KINETIC IMPACT CONFIRMED AT 12°58'17.6\" N, 80°02'35.1\" E.")
+            case3Manager.addLine("> PLUS CODE: 7M42X2CV+J6 (12.971563° N, 80.043079° E)")
             case3Manager.addLine("> TARGET ANNIHILATED. BDA ASSESSMENT: 100% NEUTRALIZED.")
             case3Manager.addLine("> MISSION ACCOMPLISHED. STRATEGIC ORDER EXECUTED.")
             case3Manager.isFinished = true
