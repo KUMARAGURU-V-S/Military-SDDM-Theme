@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "Plasma/Shell",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "lucid-planck"
+            }
+        ],
+        "Description": "National Investigation Agency (NIA) Tactical Logout Confirmation Screen for Plasma 6",
+        "Id": "org.kde.military.logout",
+        "License": "MIT",
+        "Name": "Military Logout Theme",
+        "Version": "1.0"
+    },
+    "X-Plasma-APIVersion": "2"
+}

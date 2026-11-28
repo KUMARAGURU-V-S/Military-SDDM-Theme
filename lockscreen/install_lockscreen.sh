@@ -40,13 +40,20 @@ stage_shell_package() {
     for item in "$SYSTEM_SHELL/contents/"*; do
         local name
         name="$(basename "$item")"
-        if [[ "$name" == "lockscreen" ]]; then
+        if [[ "$name" == "lockscreen" || "$name" == "logout" ]]; then
             continue
         fi
         ln -s "$item" "$target_dir/contents/$name"
     done
 
     cp -a "$SCRIPT_DIR/contents/lockscreen" "$target_dir/contents/lockscreen"
+
+    local logout_src="$SCRIPT_DIR/../logout/contents/logout"
+    if [[ -d "$logout_src" ]]; then
+        cp -a "$logout_src" "$target_dir/contents/logout"
+    elif [[ -d "$SYSTEM_SHELL/contents/logout" ]]; then
+        ln -s "$SYSTEM_SHELL/contents/logout" "$target_dir/contents/logout"
+    fi
 }
 
 ensure_system_shell() {

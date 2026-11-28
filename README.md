@@ -83,3 +83,24 @@ An isolated KDE Plasma 6 `kscreenlocker` adaptation is stored in [`lockscreen/`]
   ```bash
   ./lockscreen/install_lockscreen.sh --uninstall
   ```
+
+---
+
+## 🚪 Plasma 6 Logout Confirmation Screen (`logout/`)
+
+An isolated KDE Plasma 6 `ksmserver-logout-greeter` adaptation is stored in [`logout/`](logout/) so it matches the tactical military HUD and never conflicts with SDDM or the lockscreen:
+
+- **Install per-user (no `sudo` required):**
+  ```bash
+  ./logout/install_logout.sh --install
+  ```
+- **Safe windowed test preview (without logging out or shutting down):**
+  ```bash
+  ./logout/install_logout.sh --test
+  # or directly:
+  /usr/lib/ksmserver-logout-greeter --windowed
+  ```
+- **Revert to default Plasma logout screen anytime:**
+  ```bash
+  ./logout/install_logout.sh --uninstall
+  ```
